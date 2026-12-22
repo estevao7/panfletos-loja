@@ -1,9 +1,4 @@
-type OutputFormat = 'single' | 'separate'
-
-type OutputModeProps = {
-  value: OutputFormat
-  onChange: (value: OutputFormat) => void
-}
+import type { OutputModeProps } from '../types/components'
 
 export function OutputMode({ value, onChange }: OutputModeProps) {
   return (

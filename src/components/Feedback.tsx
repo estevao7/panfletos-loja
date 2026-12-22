@@ -1,8 +1,4 @@
-type FeedbackProps = {
-  message: string
-  hasProducts: boolean
-  warnings?: string[]
-}
+import type { FeedbackProps } from '../types/components'
 
 export function Feedback({ message, hasProducts, warnings = [] }: FeedbackProps) {
   if (!hasProducts) {

@@ -1,8 +1,4 @@
-import type { Product } from '../domain/product'
-
-type PreviewTableProps = {
-  products: Product[]
-}
+import type { PreviewTableProps } from '../types/components'
 
 export function PreviewTable({ products }: PreviewTableProps) {
   if (products.length === 0) {

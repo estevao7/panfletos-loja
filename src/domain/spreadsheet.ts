@@ -1,15 +1,9 @@
 import ExcelJS from 'exceljs'
-import type { Product } from './product'
-
-export type SpreadsheetWarning = {
-  row: number
-  message: string
-}
-
-export type SpreadsheetResult = {
-  products: Product[]
-  warnings: SpreadsheetWarning[]
-}
+import type { Product } from '../types/product'
+import type {
+  SpreadsheetResult,
+  SpreadsheetWarning,
+} from '../types/spreadsheet'
 
 const HEADER_ALIASES = {
   name: {

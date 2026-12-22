@@ -4,10 +4,11 @@ import { SpreadsheetPicker } from './components/SpreadsheetPicker'
 import { PreviewTable } from './components/PreviewTable'
 import { OutputMode } from './components/OutputMode'
 import { Feedback } from './components/Feedback'
-import type { Product } from './domain/product'
-import { readSpreadsheet, type SpreadsheetWarning } from './domain/spreadsheet'
-
-type OutputFormat = 'single' | 'separate'
+import type { Product } from './types/product'
+import type { SpreadsheetWarning } from './types/spreadsheet'
+import type { OutputFormat } from './types/components'
+import { readSpreadsheet } from './domain/spreadsheet'
+import { downloadProductPoster } from './domain/poster'
 
 export function App() {
   const [products, setProducts] = useState<Product[]>([])
@@ -47,7 +48,7 @@ export function App() {
     }
   }
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (isGenerating || products.length === 0) {
       return
     }
@@ -55,10 +56,15 @@ export function App() {
     setIsGenerating(true)
     setFeedback('')
 
-    window.setTimeout(() => {
+    try {
+      const product = products[0]
+      await downloadProductPoster(product)
       setIsGenerating(false)
-      setFeedback(`${products.length} cartazes preparados para geração.`)
-    }, 300)
+      setFeedback(`Cartaz de ${product.name} gerado e baixado.`)
+    } catch {
+      setIsGenerating(false)
+      setFeedback('Não foi possível gerar o cartaz. Tente novamente.')
+    }
   }
 
   return (
@@ -87,7 +93,7 @@ export function App() {
                 disabled={isGenerating || products.length === 0}
                 className="min-h-12 w-full rounded-lg bg-emerald-700 px-6 py-3 font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 lg:w-auto"
               >
-                {isGenerating ? 'Gerando cartazes...' : 'Gerar cartazes'}
+                {isGenerating ? 'Gerando cartaz...' : 'Gerar cartaz de exemplo'}
               </button>
             </div>
 

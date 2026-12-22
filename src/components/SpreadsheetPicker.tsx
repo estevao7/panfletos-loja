@@ -1,10 +1,5 @@
 import type { ChangeEvent } from 'react'
-
-type SpreadsheetPickerProps = {
-  fileName: string
-  isReading: boolean
-  onFileSelected: (file: File) => void
-}
+import type { SpreadsheetPickerProps } from '../types/components'
 
 export function SpreadsheetPicker({
   fileName,
