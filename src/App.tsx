@@ -8,7 +8,7 @@ import type { Product } from './types/product'
 import type { SpreadsheetWarning } from './types/spreadsheet'
 import type { OutputFormat } from './types/components'
 import { readSpreadsheet } from './domain/spreadsheet'
-import { downloadProductPoster } from './domain/poster'
+import { downloadPostersDocument } from './domain/poster'
 
 export function App() {
   const [products, setProducts] = useState<Product[]>([])
@@ -18,6 +18,7 @@ export function App() {
   const [fileName, setFileName] = useState('')
   const [feedback, setFeedback] = useState<string>('')
   const [warnings, setWarnings] = useState<SpreadsheetWarning[]>([])
+  const [nameWarnings, setNameWarnings] = useState<string[]>([])
 
   const handleFileSelected = async (file: File) => {
     if (isReading) {
@@ -28,12 +29,14 @@ export function App() {
     setFileName(file.name)
     setProducts([])
     setWarnings([])
+    setNameWarnings([])
     setFeedback('')
 
     try {
       const result = await readSpreadsheet(file)
       setProducts(result.products)
       setWarnings(result.warnings)
+      setNameWarnings([])
       setFeedback(
         result.products.length > 0
           ? `${result.products.length} produto${result.products.length === 1 ? '' : 's'} válido${result.products.length === 1 ? '' : 's'} pronto${result.products.length === 1 ? '' : 's'} para geração.`
@@ -43,6 +46,7 @@ export function App() {
       setFeedback(error instanceof Error ? error.message : 'Não foi possível ler a planilha.')
       setProducts([])
       setWarnings([])
+      setNameWarnings([])
     } finally {
       setIsReading(false)
     }
@@ -55,15 +59,18 @@ export function App() {
 
     setIsGenerating(true)
     setFeedback('')
+    setNameWarnings([])
 
     try {
-      const product = products[0]
-      await downloadProductPoster(product)
-      setIsGenerating(false)
-      setFeedback(`Cartaz de ${product.name} gerado e baixado.`)
+      const result = await downloadPostersDocument(products, fileName)
+      setNameWarnings(result.minimumNameWarnings)
+      setFeedback(
+        `${products.length} cartaz${products.length === 1 ? '' : 'es'} gerado${products.length === 1 ? '' : 's'} e baixado${products.length === 1 ? '' : 's'}.`,
+      )
     } catch {
-      setIsGenerating(false)
       setFeedback('Não foi possível gerar o cartaz. Tente novamente.')
+    } finally {
+      setIsGenerating(false)
     }
   }
 
@@ -93,14 +100,17 @@ export function App() {
                 disabled={isGenerating || products.length === 0}
                 className="min-h-12 w-full rounded-lg bg-emerald-700 px-6 py-3 font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300 lg:w-auto"
               >
-                {isGenerating ? 'Gerando cartaz...' : 'Gerar cartaz de exemplo'}
+                {isGenerating ? 'Gerando cartazes...' : 'Gerar cartazes'}
               </button>
             </div>
 
             <Feedback
               message={feedback}
               hasProducts={products.length > 0}
-              warnings={warnings.map((warning) => warning.message)}
+              warnings={[
+                ...warnings.map((warning) => warning.message),
+                ...nameWarnings,
+              ]}
             />
           </div>
         </section>

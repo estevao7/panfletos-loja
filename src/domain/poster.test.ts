@@ -1,7 +1,12 @@
 import JSZip from 'jszip'
 import { Packer } from 'docx'
 import { describe, expect, it } from 'vitest'
-import { createProductPosterDocument } from './poster'
+import {
+  createPostersDocument,
+  createProductPosterDocument,
+  getOutputDocumentFileName,
+  getPosterFontSizes,
+} from './poster'
 
 describe('gerador de cartaz', () => {
   it('gera um documento Word válido com o produto formatado', async () => {
@@ -27,17 +32,66 @@ describe('gerador de cartaz', () => {
       '<w:pgSz w:w="5670" w:h="7938" w:orient="portrait"/>',
     )
     expect(documentXml).toContain(
-      '<w:pgMar w:top="1191" w:right="851" w:bottom="1905" w:left="851" w:header="0" w:footer="0" w:gutter="0"/>',
+      '<w:pgMar w:top="1191" w:right="851" w:bottom="1588" w:left="851" w:header="0" w:footer="0" w:gutter="0"/>',
     )
     expect(documentXml).toContain('<w:background w:color="FFFFFF"/>')
     expect(documentXml).toContain('<w:keepLines/>')
     expect(documentXml).toContain('<w:keepNext/>')
     expect(documentXml).toContain(
-      '<w:spacing w:after="556" w:line="456" w:lineRule="exact"/>',
+      '<w:spacing w:after="556" w:line="556" w:lineRule="exact"/>',
     )
     expect(documentXml).toContain('<w:sz w:val="39"/>')
     expect(documentXml).toContain('<w:sz w:val="75"/>')
     expect(documentXml).not.toContain('<w:br/>')
     expect(documentXml).not.toContain('<w:spacing w:val=')
+  })
+
+  it('gera todos os produtos em um único documento, na ordem e com páginas separadas', async () => {
+    const shortName = 'ARROZ 5KG'
+    const longName = 'PRODUTO COM UM NOME EXCESSIVAMENTE LONGO PARA TESTE DE REDUCAO E QUEBRA DE PAGINA'
+    const result = createPostersDocument([
+      {
+        name: shortName,
+        tablePrice: 'R$ 39,87',
+        offerPrice: 'R$ 33,90',
+      },
+      {
+        name: longName,
+        tablePrice: 'R$ 199,99',
+        offerPrice: 'R$ 149,90',
+      },
+    ])
+    const archive = await JSZip.loadAsync(await Packer.toBuffer(result.document))
+    const documentXml = await archive.file('word/document.xml')?.async('string')
+
+    expect(documentXml).toBeDefined()
+    expect(documentXml).toContain(shortName)
+    expect(documentXml).toContain(longName)
+    expect(documentXml).toContain('<w:br w:type="page"/>')
+    expect(documentXml?.indexOf(shortName)).toBeLessThan(
+      documentXml?.indexOf(longName) ?? -1,
+    )
+  })
+
+  it('reduz nomes longos por degraus e avisa quando atingem o mínimo', () => {
+    const product = {
+      name: 'PRODUTO COM UM NOME EXCESSIVAMENTE LONGO QUE PRECISA SER REDUZIDO AO MINIMO PARA CABER NA UNICA PAGINA DESTE CARTAZ SEM ESTOURAR A ALTURA OU A LARGURA DISPONIVEIS NO DOCUMENTO E AINDA CONTINUA SENDO UM TESTE REALISTA PARA A LISTA DE NOMES MAIS EXTENSOS',
+      tablePrice: 'R$ 39,87',
+      offerPrice: 'R$ 33,90',
+    }
+    const sizes = getPosterFontSizes(product, '33,90')
+    const result = createPostersDocument([product])
+
+    expect(sizes.productName).toBeLessThan(5)
+    expect(sizes.productName).toBeGreaterThanOrEqual(3)
+    expect(sizes.fits).toBe(false)
+    expect(result.minimumNameWarnings).toHaveLength(1)
+  })
+
+  it('preserva campanha e data no nome do documento', () => {
+    expect(getOutputDocumentFileName('panificação-30.11.xlsx'))
+      .toBe('panificação-30.11.docx')
+    expect(getOutputDocumentFileName('churrasco_loja_30-11.xlsx'))
+      .toBe('churrasco_loja_30-11.docx')
   })
 })

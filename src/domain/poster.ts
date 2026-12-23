@@ -2,6 +2,7 @@ import {
   AlignmentType,
   Document,
   LineRuleType,
+  PageBreak,
   Packer,
   Paragraph,
   TextRun,
@@ -35,6 +36,11 @@ export const POSTER_CONFIG = {
     productNameAfter: 7,
     tablePriceAfter: 2,
     offerAfter: 1.5,
+  },
+  nameSizeSteps: {
+    initial: 5,
+    minimum: 3,
+    step: 0.1,
   },
   lineHeight: 1.4,
 } as const
@@ -82,12 +88,13 @@ function createPosterParagraph(
   })
 }
 
-function getPosterFontSizes(product: Product, offerAmount: string) {
+export function getPosterFontSizes(product: Product, offerAmount: string) {
   const sizes: Record<keyof typeof POSTER_CONFIG.fontSizePercent, number> = {
     ...POSTER_CONFIG.fontSizePercent,
+    productName: POSTER_CONFIG.nameSizeSteps.initial,
   }
-  const minNameSize = 3
-  const step = 0.1
+  const minNameSize = POSTER_CONFIG.nameSizeSteps.minimum
+  const step = POSTER_CONFIG.nameSizeSteps.step
   const { marginPercent } = POSTER_CONFIG.page
   const availableHeight = PAGE_HEIGHT_TWIPS
     - pageHeightPercent(marginPercent.top + marginPercent.bottom + 2)
@@ -115,27 +122,30 @@ function getPosterFontSizes(product: Product, offerAmount: string) {
       + textWidth(offerAmount, sizes.offerAmount)
 
     return (
-      paragraphHeight(
-        textWidth(product.name.toUpperCase(), sizes.productName, 0.72),
-        sizes.productName,
-        POSTER_CONFIG.spacingPercent.productNameAfter,
+      offerWidth <= availableWidth
+      && (
+        paragraphHeight(
+          textWidth(product.name.toUpperCase(), sizes.productName, 0.72),
+          sizes.productName,
+          POSTER_CONFIG.spacingPercent.productNameAfter,
+        )
+        + paragraphHeight(
+          textWidth(`DE: ${product.tablePrice}`, sizes.tablePrice),
+          sizes.tablePrice,
+          POSTER_CONFIG.spacingPercent.tablePriceAfter,
+        )
+        + paragraphHeight(
+          offerWidth,
+          sizes.offerAmount,
+          POSTER_CONFIG.spacingPercent.offerAfter,
+        )
+        + paragraphHeight(
+          textWidth('NO CLUBE FORTALI', sizes.clubMessage),
+          sizes.clubMessage,
+          0,
+        )
+        <= availableHeight
       )
-      + paragraphHeight(
-        textWidth(`DE: ${product.tablePrice}`, sizes.tablePrice),
-        sizes.tablePrice,
-        POSTER_CONFIG.spacingPercent.tablePriceAfter,
-      )
-      + paragraphHeight(
-        offerWidth,
-        sizes.offerAmount,
-        POSTER_CONFIG.spacingPercent.offerAfter,
-      )
-      + paragraphHeight(
-        textWidth('NO CLUBE FORTALI', sizes.clubMessage),
-        sizes.clubMessage,
-        0,
-      )
-      <= availableHeight
     )
   }
 
@@ -154,15 +164,79 @@ function getPosterFontSizes(product: Product, offerAmount: string) {
       Math.round((sizes.productName - step) * 10) / 10,
     )
   }
-  return sizes
+    const offerWidth = textWidth('POR: R$ ', sizes.offerLabel)
+    + textWidth(offerAmount, sizes.offerAmount)
+
+  return {
+    ...sizes,
+    fits: fitsOnPage() && offerWidth <= availableWidth,
+  }
 }
 
-export function createProductPosterDocument(product: Product): Document {
-  const offerAmount = product.offerPrice.replace(/^R\$\s*/, '')
-  const { marginPercent } = POSTER_CONFIG.page
-  const fontSizes = getPosterFontSizes(product, offerAmount)
 
-  return new Document({
+export function createProductPosterDocument(product: Product): Document {
+  return createPostersDocument([product]).document
+}
+
+export async function downloadProductPoster(product: Product): Promise<void> {
+  const blob = await Packer.toBlob(createProductPosterDocument(product))
+  downloadBlob(blob, 'panfleto-exemplo.docx')
+}
+
+export type PostersGenerationResult = {
+  document: Document
+  minimumNameWarnings: string[]
+}
+
+export function createPostersDocument(products: Product[]): PostersGenerationResult {
+  const minimumNameWarnings: string[] = []
+  const children: Paragraph[] = []
+
+  products.forEach((product, index) => {
+    if (index > 0) {
+      children.push(new Paragraph({ children: [new PageBreak()], spacing: { before: 0, after: 0 },
+      }))
+    }
+
+    const offerAmount = product.offerPrice.replace(/^R\$\s*/, '')
+    const fontSizes = getPosterFontSizes(product, offerAmount)
+    if (!fontSizes.fits) {
+      minimumNameWarnings.push(
+        `Nome longo reduzido ao tamanho mínimo: ${product.name}.`,
+      )
+    }
+
+    children.push(
+      createPosterParagraph(
+        [createTextRun(product.name.toUpperCase(), fontSizes.productName)],
+        fontSizes.productName,
+        POSTER_CONFIG.spacingPercent.productNameAfter,
+        true,
+      ),
+      createPosterParagraph(
+        [createTextRun(`DE: ${product.tablePrice}`, fontSizes.tablePrice)],
+        fontSizes.tablePrice,
+        POSTER_CONFIG.spacingPercent.tablePriceAfter,
+        true,
+      ),
+      createPosterParagraph(
+        [
+          createTextRun('POR: R$ ', POSTER_CONFIG.fontSizePercent.offerLabel),
+          createTextRun(offerAmount, fontSizes.offerAmount),
+        ],
+        fontSizes.offerAmount,
+        POSTER_CONFIG.spacingPercent.offerAfter,
+        true,
+      ),
+      createPosterParagraph(
+        [createTextRun('NO CLUBE FORTALI', fontSizes.clubMessage, true)],
+        fontSizes.clubMessage,
+      ),
+    )
+  })
+
+  const { marginPercent } = POSTER_CONFIG.page
+  const document = new Document({
     background: { color: POSTER_CONFIG.background },
     sections: [
       {
@@ -183,51 +257,40 @@ export function createProductPosterDocument(product: Product): Document {
             },
           },
         },
-        children: [
-          createPosterParagraph(
-            [createTextRun(product.name.toUpperCase(), fontSizes.productName)],
-            fontSizes.productName,
-            POSTER_CONFIG.spacingPercent.productNameAfter,
-            true,
-          ),
-          createPosterParagraph(
-            [createTextRun(`DE: ${product.tablePrice}`, fontSizes.tablePrice)],
-            fontSizes.tablePrice,
-            POSTER_CONFIG.spacingPercent.tablePriceAfter,
-            true,
-          ),
-          createPosterParagraph(
-            [
-              createTextRun('POR: R$ ', POSTER_CONFIG.fontSizePercent.offerLabel),
-              createTextRun(offerAmount, fontSizes.offerAmount),
-            ],
-            fontSizes.offerAmount,
-            POSTER_CONFIG.spacingPercent.offerAfter,
-            true,
-          ),
-          createPosterParagraph(
-            [
-              createTextRun(
-                'NO CLUBE FORTALI',
-                fontSizes.clubMessage,
-                true,
-              ),
-            ],
-            fontSizes.clubMessage,
-          ),
-        ],
+        children,
       },
     ],
   })
+
+  return { document, minimumNameWarnings }
 }
 
-export async function downloadProductPoster(product: Product): Promise<void> {
-  const blob = await Packer.toBlob(createProductPosterDocument(product))
+export function getOutputDocumentFileName(spreadsheetFileName: string): string {
+  const stem = spreadsheetFileName
+    .replace(/\.xlsx$/i, '')
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/[.\s]+$/g, '')
+    .trim()
+
+  return `${stem || 'cartazes'}.docx`
+}
+
+export async function downloadPostersDocument(
+  products: Product[],
+  spreadsheetFileName: string,
+): Promise<PostersGenerationResult> {
+  const result = createPostersDocument(products)
+  const blob = await Packer.toBlob(result.document)
+  downloadBlob(blob, getOutputDocumentFileName(spreadsheetFileName))
+  return result
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
 
   link.href = url
-  link.download = 'panfleto-exemplo.docx'
+  link.download = fileName
   document.body.appendChild(link)
   link.click()
   link.remove()
