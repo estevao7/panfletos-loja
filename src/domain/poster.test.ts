@@ -67,7 +67,7 @@ describe('gerador de cartaz', () => {
     expect(documentXml).toBeDefined()
     expect(documentXml).toContain(shortName)
     expect(documentXml).toContain(longName)
-    expect(documentXml).toContain('<w:br w:type="page"/>')
+    expect(documentXml).toContain('<w:pageBreakBefore/>')
     expect(documentXml?.indexOf(shortName)).toBeLessThan(
       documentXml?.indexOf(longName) ?? -1,
     )
@@ -86,6 +86,35 @@ describe('gerador de cartaz', () => {
     expect(sizes.productName).toBeGreaterThanOrEqual(3)
     expect(sizes.fits).toBe(false)
     expect(result.minimumNameWarnings).toHaveLength(1)
+  })
+
+  it('mantém o preço e a mensagem do clube juntos para nomes longos', async () => {
+    const product = {
+      name: 'MARC FOLHADA BLOCO RESF AMALIA 2KG COM DESCRICAO COMPLEMENTAR PARA TESTE DE CARTAZ',
+      tablePrice: 'R$ 39,99',
+      offerPrice: '34,99',
+    }
+    const sizes = getPosterFontSizes(product, '34,99')
+    const result = createPostersDocument([product])
+    const archive = await JSZip.loadAsync(await Packer.toBuffer(result.document))
+    const documentXml = await archive.file('word/document.xml')?.async('string')
+    const paragraphs = documentXml?.match(/<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g) ?? []
+    const offerLabelIndex = paragraphs.findIndex(paragraph =>
+      paragraph.includes('POR: R$ '),
+    )
+    const offerAmountIndex = paragraphs.findIndex(paragraph =>
+      paragraph.includes('34,99'),
+    )
+    const clubMessageIndex = paragraphs.findIndex(paragraph =>
+      paragraph.includes('NO CLUBE FORTALI'),
+    )
+
+    expect(sizes.fits).toBe(true)
+    expect(result.minimumNameWarnings).toHaveLength(0)
+    expect(offerAmountIndex).toBe(offerLabelIndex + 1)
+    expect(clubMessageIndex).toBe(offerAmountIndex + 1)
+    expect(paragraphs[offerLabelIndex]).toContain('<w:keepNext/>')
+    expect(paragraphs[offerAmountIndex]).toContain('<w:keepNext/>')
   })
 
   it('preserva campanha e data no nome do documento', () => {

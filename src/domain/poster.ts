@@ -2,7 +2,6 @@ import {
   AlignmentType,
   Document,
   LineRuleType,
-  PageBreak,
   Packer,
   Paragraph,
   TextRun,
@@ -72,11 +71,13 @@ function createPosterParagraph(
   lineSizePercent: number,
   spacingAfterPercent = 0,
   keepNext = false,
+  pageBreakBefore = false,
 ): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.CENTER,
     keepLines: true,
     keepNext,
+    pageBreakBefore,
     spacing: {
       after: pageHeightPercent(spacingAfterPercent),
       line: Math.round(
@@ -118,11 +119,14 @@ export function getPosterFontSizes(product: Product, offerAmount: string) {
     return lines * lineHeight + pageHeightPercent(spacingAfterPercent)
   }
   const fitsOnPage = () => {
-    const offerWidth = textWidth('POR: R$ ', POSTER_CONFIG.fontSizePercent.offerLabel)
-      + textWidth(offerAmount, sizes.offerAmount)
+    const offerLabelWidth = textWidth(
+      'POR: R$ ',
+      POSTER_CONFIG.fontSizePercent.offerLabel,
+    )
+    const offerAmountWidth = textWidth(offerAmount, sizes.offerAmount)
 
     return (
-      offerWidth <= availableWidth
+      offerAmountWidth <= availableWidth
       && (
         paragraphHeight(
           textWidth(product.name.toUpperCase(), sizes.productName, 0.72),
@@ -135,7 +139,12 @@ export function getPosterFontSizes(product: Product, offerAmount: string) {
           POSTER_CONFIG.spacingPercent.tablePriceAfter,
         )
         + paragraphHeight(
-          offerWidth,
+          offerLabelWidth,
+          POSTER_CONFIG.fontSizePercent.offerLabel,
+          0,
+        )
+        + paragraphHeight(
+          offerAmountWidth,
           sizes.offerAmount,
           POSTER_CONFIG.spacingPercent.offerAfter,
         )
@@ -149,9 +158,9 @@ export function getPosterFontSizes(product: Product, offerAmount: string) {
     )
   }
 
-  // 1º: faz a linha "POR:" caber na largura
+  // 1º: faz o valor da oferta caber na largura
   while (
-    textWidth('POR: R$ ', sizes.offerLabel) + textWidth(offerAmount, sizes.offerAmount) > availableWidth
+    textWidth(offerAmount, sizes.offerAmount) > availableWidth
     && sizes.offerAmount > sizes.offerLabel
   ) {
     sizes.offerAmount = Math.round((sizes.offerAmount - step) * 10) / 10
@@ -164,12 +173,10 @@ export function getPosterFontSizes(product: Product, offerAmount: string) {
       Math.round((sizes.productName - step) * 10) / 10,
     )
   }
-    const offerWidth = textWidth('POR: R$ ', sizes.offerLabel)
-    + textWidth(offerAmount, sizes.offerAmount)
 
   return {
     ...sizes,
-    fits: fitsOnPage() && offerWidth <= availableWidth,
+    fits: fitsOnPage(),
   }
 }
 
@@ -193,11 +200,6 @@ export function createPostersDocument(products: Product[]): PostersGenerationRes
   const children: Paragraph[] = []
 
   products.forEach((product, index) => {
-    if (index > 0) {
-      children.push(new Paragraph({ children: [new PageBreak()], spacing: { before: 0, after: 0 },
-      }))
-    }
-
     const offerAmount = product.offerPrice.replace(/^R\$\s*/, '')
     const fontSizes = getPosterFontSizes(product, offerAmount)
     if (!fontSizes.fits) {
@@ -212,6 +214,7 @@ export function createPostersDocument(products: Product[]): PostersGenerationRes
         fontSizes.productName,
         POSTER_CONFIG.spacingPercent.productNameAfter,
         true,
+        index > 0,
       ),
       createPosterParagraph(
         [createTextRun(`DE: ${product.tablePrice}`, fontSizes.tablePrice)],
@@ -220,10 +223,13 @@ export function createPostersDocument(products: Product[]): PostersGenerationRes
         true,
       ),
       createPosterParagraph(
-        [
-          createTextRun('POR: R$ ', POSTER_CONFIG.fontSizePercent.offerLabel),
-          createTextRun(offerAmount, fontSizes.offerAmount),
-        ],
+        [createTextRun('POR: R$ ', fontSizes.offerLabel)],
+        fontSizes.offerLabel,
+        0,
+        true,
+      ),
+      createPosterParagraph(
+        [createTextRun(offerAmount, fontSizes.offerAmount)],
         fontSizes.offerAmount,
         POSTER_CONFIG.spacingPercent.offerAfter,
         true,
