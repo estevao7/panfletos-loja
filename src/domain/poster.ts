@@ -10,13 +10,13 @@ import {
 } from 'docx'
 import type { Product } from '../types/product'
 
-const PAGE_HEIGHT_TWIPS = 7938
+const PAGE_HEIGHT_TWIPS = 16838
 
 export const POSTER_CONFIG = {
   fontFamily: 'Komika Axis',
   background: 'FFFFFF',
   page: {
-    width: 5670,
+    width: 11906,
     height: PAGE_HEIGHT_TWIPS,
     marginPercent: {
       top: 15,

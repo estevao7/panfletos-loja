@@ -29,19 +29,19 @@ describe('gerador de cartaz', () => {
     expect(documentXml).toContain('<w:b/>')
     expect(documentXml).toContain('<w:u w:val="single"/>')
     expect(documentXml).toContain(
-      '<w:pgSz w:w="5670" w:h="7938" w:orient="portrait"/>',
+      '<w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>',
     )
     expect(documentXml).toContain(
-      '<w:pgMar w:top="1191" w:right="851" w:bottom="1588" w:left="851" w:header="0" w:footer="0" w:gutter="0"/>',
+      '<w:pgMar w:top="2526" w:right="1786" w:bottom="3368" w:left="1786" w:header="0" w:footer="0" w:gutter="0"/>',
     )
     expect(documentXml).toContain('<w:background w:color="FFFFFF"/>')
     expect(documentXml).toContain('<w:keepLines/>')
     expect(documentXml).toContain('<w:keepNext/>')
     expect(documentXml).toContain(
-      '<w:spacing w:after="556" w:line="556" w:lineRule="exact"/>',
+      '<w:spacing w:after="1179" w:line="1179" w:lineRule="exact"/>',
     )
-    expect(documentXml).toContain('<w:sz w:val="39"/>')
-    expect(documentXml).toContain('<w:sz w:val="75"/>')
+    expect(documentXml).toContain('<w:sz w:val="84"/>')
+    expect(documentXml).toContain('<w:sz w:val="160"/>')
     expect(documentXml).not.toContain('<w:br/>')
     expect(documentXml).not.toContain('<w:spacing w:val=')
   })
