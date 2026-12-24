@@ -8,7 +8,7 @@ import type {
 const HEADER_ALIASES = {
   name: {
     label: 'Produto',
-    aliases: ['Produto', 'NOME_PRODUTO'],
+    aliases: ['Produto', 'NOME_PRODUTO', 'NOME_PROUTO'],
   },
   tablePrice: {
     label: 'Preço de tabela',
