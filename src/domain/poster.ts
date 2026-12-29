@@ -24,9 +24,9 @@ export const POSTER_CONFIG = {
     width: 11906,
     height: PAGE_HEIGHT_TWIPS,
     marginPercent: {
-      top: 25,
+      top: 30,
       right: 10,
-      bottom: 15,
+      bottom: 13,
       left: 10,
     },
   },
@@ -35,12 +35,12 @@ export const POSTER_CONFIG = {
     tablePrice: 5.7,
     offerLabel: 4.9,
     offerAmount: 9.5,
-    clubMessage: 3.5,
+    clubMessage: 5,
   },
   spacingPercent: {
     productNameAfter: 4.5,
     tablePriceAfter: 2,
-    offerAfter: 1.5,
+    offerAfter: 1,
   },
   nameSizeSteps: {
     initial: 5.5,
