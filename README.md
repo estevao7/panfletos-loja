@@ -5,6 +5,29 @@
 
 Aplicação web para ler uma planilha Excel de produtos em promoção e gerar cartazes em Word. A planilha é processada no navegador; o projeto não envia os dados dos produtos a um servidor.
 
+## Tecnologias utilizadas
+
+**Linguagem**
+
+- [TypeScript](https://www.typescriptlang.org/): linguagem principal do projeto.
+
+**Interface**
+
+- [React 19](https://react.dev/): construção dos componentes da tela.
+- [Tailwind CSS 4](https://tailwindcss.com/): estilização.
+
+**Bibliotecas**
+
+- [ExcelJS](https://github.com/exceljs/exceljs): leitura da planilha `.xlsx`.
+- [docx](https://docx.js.org/): geração dos cartazes em Word.
+
+**Ferramentas**
+
+- [Vite](https://vite.dev/): servidor de desenvolvimento e build.
+- [Vitest](https://vitest.dev/): testes.
+- [Oxlint](https://oxc.rs/): análise do código.
+- [GitHub Actions](https://docs.github.com/actions) e [GitHub Pages](https://pages.github.com/): publicação da aplicação.
+
 ## Funcionalidades
 
 - Lê arquivos `.xlsx` e identifica as colunas pelo cabeçalho, mesmo que estejam em outra ordem.
