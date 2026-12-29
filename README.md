@@ -1,5 +1,8 @@
 # Panfletos Loja
 
+🔗 **Acesse a aplicação:** https://estevao7.github.io/panfletos-loja/
+
+
 Aplicação web para ler uma planilha Excel de produtos em promoção e gerar cartazes em Word. A planilha é processada no navegador; o projeto não envia os dados dos produtos a um servidor.
 
 ## Funcionalidades
